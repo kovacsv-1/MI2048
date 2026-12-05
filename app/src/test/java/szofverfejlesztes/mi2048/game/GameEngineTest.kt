@@ -2,7 +2,6 @@ package szofverfejlesztes.mi2048.game
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -121,51 +120,86 @@ class GameEngineTest {
         assertEquals(0, tileAfter.col)
     }
 
-    // --------------------------------------------------------------------------------------
-    // KÖTELEZŐ TESZTELÉSI KÖVETELMÉNY: Megőrzött hibás vs. javított változat tesztje
-    // --------------------------------------------------------------------------------------
+    @Test
+    fun testMergeKeepsSourcesUntilAnimationFinishes() {
+        gameEngine.loadGame(
+            listOf(
+                2, 2, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0
+            ),
+            savedScore = 0,
+            savedIsGameOver = false
+        )
 
-    /**
-     * Szándékosan hibás összevonó algoritmus, ami láncoltan összevonja az elemeket egyetlen lépésben
-     * (pl. a [2, 2, 2, 2] sorból [8, 0, 0, 0]-t hoz létre [4, 4, 0, 0] helyett).
-     */
-    private class FlawedGameEngine {
-        fun mergeLineFlawed(line: List<Int>): List<Int> {
-            val nonZero = line.filter { it != 0 }.toMutableList()
-            var changed = true
-            while (changed) {
-                changed = false
-                var i = 0
-                while (i < nonZero.size - 1) {
-                    if (nonZero[i] == nonZero[i + 1]) {
-                        nonZero[i] = nonZero[i] * 2
-                        nonZero.removeAt(i + 1)
-                        changed = true
-                        break
-                    }
-                    i++
-                }
-            }
-            val result = nonZero.toMutableList()
-            while (result.size < 4) result.add(0)
-            return result
-        }
+        val result = gameEngine.move(Direction.LEFT)
+
+        assertTrue(result.moved)
+        val atTarget = gameEngine.activeTiles.filter { it.row == 0 && it.col == 0 }
+        assertEquals(2, atTarget.count { it.value == 2 && !it.isMerged })
+        assertEquals(1, atTarget.count { it.value == 4 && it.isMerged })
+        assertTrue(gameEngine.activeTiles.any { it.isNew })
+        assertEquals(4, gameEngine.board[0])
+
+        gameEngine.finishMoveAnimation()
+
+        val settled = gameEngine.activeTiles.filter { it.row == 0 && it.col == 0 }
+        assertEquals(1, settled.size)
+        assertEquals(4, settled[0].value)
+        assertFalse(gameEngine.activeTiles.any { it.isNew || it.isMerged })
     }
 
     @Test
-    fun testFlawedEngineFailsSingleMergeRule() {
-        val flawedEngine = FlawedGameEngine()
-        val flawedResult = flawedEngine.mergeLineFlawed(listOf(2, 2, 2, 2))
+    fun testSingleMergeSurvivesAnimationCommit() {
+        gameEngine.loadGame(
+            listOf(
+                2, 2, 2, 2,
+                0, 0, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0
+            ),
+            savedScore = 0,
+            savedIsGameOver = false
+        )
 
-        // A HIBÁS változat ELBUKIK a 2048 szabályon: [8, 0, 0, 0]-t ad vissza!
-        assertEquals(listOf(8, 0, 0, 0), flawedResult)
-        assertNotEquals(listOf(4, 4, 0, 0), flawedResult)
+        gameEngine.move(Direction.LEFT)
+        gameEngine.finishMoveAnimation()
+
+        assertEquals(8, gameEngine.score)
+        assertEquals(4, gameEngine.board[0])
+        assertEquals(4, gameEngine.board[1])
+        assertFalse(gameEngine.board.contains(8))
+        assertEquals(3, gameEngine.board.count { it != 0 })
+    }
+
+    @Test
+    fun testSavedStateReloadsInNewEngine() {
+        val savedBoard = listOf(
+            2, 0, 4, 0,
+            0, 8, 0, 0,
+            0, 0, 16, 0,
+            0, 0, 0, 32
+        )
+        gameEngine.loadGame(savedBoard, savedScore = 128, savedIsGameOver = false)
+        val serialized = gameEngine.board.joinToString(",")
+
+        val restarted = GameEngine()
+        restarted.loadGame(
+            serialized.split(",").map { it.toInt() },
+            gameEngine.score,
+            gameEngine.isGameOver
+        )
+
+        assertEquals(savedBoard, restarted.board)
+        assertEquals(128, restarted.score)
+        assertEquals(gameEngine.isGameOver, restarted.isGameOver)
     }
 
     @Test
     fun testFixedEnginePassesSingleMergeRule() {
-        // A JAVÍTOTT (rendes) engine ÁTMEGY: pontosan [4, 4, 0, 0]-át ad vissza.
-        val (fixedResult, _) = gameEngine.mergeLine(listOf(2, 2, 2, 2))
+        val (fixedResult, scoreGained) = gameEngine.mergeLine(listOf(2, 2, 2, 2))
         assertEquals(listOf(4, 4, 0, 0), fixedResult)
+        assertEquals(8, scoreGained)
     }
 }

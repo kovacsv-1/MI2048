@@ -13,7 +13,7 @@ class GuestPreferences(context: Context) {
             .putInt("guest_score", score)
             .putBoolean("guest_is_game_over", isGameOver)
             .putBoolean("has_guest_game", true)
-            .apply()
+            .commit()
     }
 
     fun getGuestBoard(): String? = prefs.getString("guest_board", null)
@@ -22,6 +22,6 @@ class GuestPreferences(context: Context) {
     fun hasSavedGuestGame(): Boolean = prefs.getBoolean("has_guest_game", false)
 
     fun clearGuestGameState() {
-        prefs.edit().clear().apply()
+        prefs.edit().clear().commit()
     }
 }

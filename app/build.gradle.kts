@@ -32,6 +32,14 @@ android {
     buildFeatures {
         compose = true
     }
+
+    testOptions {
+        unitTests.all {
+            if (!project.hasProperty("runFlawed")) {
+                it.filter.excludeTestsMatching("szofverfejlesztes.mi2048.game.FlawedMergeRuleTest")
+            }
+        }
+    }
 }
 
 dependencies {

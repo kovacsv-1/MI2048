@@ -33,7 +33,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,31 +48,29 @@ import szofverfejlesztes.mi2048.game.Direction
 import szofverfejlesztes.mi2048.game.TileData
 import kotlin.math.abs
 
+private const val SLIDE_MILLIS = 150L
+
 @Composable
 fun GameScreen(
     viewModel: MainViewModel,
     onNavigateToLeaderboard: () -> Unit,
     onLogout: () -> Unit
 ) {
-    val activeTiles by viewModel.activeTiles.collectAsState()
-    val score by viewModel.score.collectAsState()
-    val isGameOver by viewModel.isGameOver.collectAsState()
+    val playfield by viewModel.playfield.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
     val isGuest by viewModel.isGuest.collectAsState()
+    val activeTiles = playfield.tiles
+    val score = playfield.score
 
     var offsetX by remember { mutableFloatStateOf(0f) }
     var offsetY by remember { mutableFloatStateOf(0f) }
     val dragThreshold = 60f
 
-    // Kétfázisú animáció vezérlés:
-    // 1. fázis (!isRevealed): Csúszási fázis (150 ms) -> csak a csúszó forráscsempék láthatóak.
-    // 2. fázis (isRevealed): Megjelenési fázis (150 ms után) -> új összevont és új spavnált csempék felbukkannak.
-    var isRevealed by remember { mutableStateOf(true) }
-
-    LaunchedEffect(activeTiles) {
-        isRevealed = false
-        delay(150L)
-        isRevealed = true
+    LaunchedEffect(playfield.animating) {
+        if (playfield.animating) {
+            delay(SLIDE_MILLIS)
+            viewModel.finishMoveAnimation()
+        }
     }
 
     Column(
@@ -200,70 +197,55 @@ fun GameScreen(
                 }
             }
 
-            // 2. Aktív csempék kirajzolása a 2 fázis alapján
-            for (tile in activeTiles) {
+            val orderedTiles = activeTiles.sortedBy { tile ->
+                if (playfield.animating && (tile.isMerged || tile.isNew)) 1 else 0
+            }
+            for (tile in orderedTiles) {
                 key(tile.id) {
                     val targetX = padding + (cellSize + spacing) * tile.col
                     val targetY = padding + (cellSize + spacing) * tile.row
 
                     val animatedX by animateDpAsState(
                         targetValue = targetX,
-                        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+                        animationSpec = tween(durationMillis = SLIDE_MILLIS.toInt(), easing = FastOutSlowInEasing),
                         label = "tileX_${tile.id}"
                     )
                     val animatedY by animateDpAsState(
                         targetValue = targetY,
-                        animationSpec = tween(durationMillis = 150, easing = FastOutSlowInEasing),
+                        animationSpec = tween(durationMillis = SLIDE_MILLIS.toInt(), easing = FastOutSlowInEasing),
                         label = "tileY_${tile.id}"
                     )
 
-                    val isMergedTile = tile.isMerged
-                    val isNewTile = tile.isNew
-                    val isSourceMergedTile = !tile.isMerged && !tile.isNew && activeTiles.any { it.isMerged && it.row == tile.row && it.col == tile.col }
-
-                    // Láthatóság és Skálázás időzítése
-                    val targetAlpha = when {
-                        isMergedTile || isNewTile -> if (isRevealed) 1.0f else 0.0f
-                        isSourceMergedTile -> if (isRevealed) 0.0f else 1.0f
-                        else -> 1.0f
-                    }
-
-                    val targetScale = when {
-                        isMergedTile || isNewTile -> if (isRevealed) 1.0f else 0.5f
-                        else -> 1.0f
-                    }
-
+                    val waitingToAppear = playfield.animating && (tile.isMerged || tile.isNew)
                     val animatedAlpha by animateFloatAsState(
-                        targetValue = targetAlpha,
-                        animationSpec = tween(durationMillis = 100),
+                        targetValue = if (waitingToAppear) 0f else 1f,
+                        animationSpec = tween(durationMillis = 80),
                         label = "alpha_${tile.id}"
                     )
                     val animatedScale by animateFloatAsState(
-                        targetValue = targetScale,
-                        animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing),
+                        targetValue = if (waitingToAppear) 0.6f else 1f,
+                        animationSpec = tween(durationMillis = 80, easing = FastOutSlowInEasing),
                         label = "scale_${tile.id}"
                     )
 
-                    if (animatedAlpha > 0.01f) {
-                        AnimatedTileView(
-                            tile = tile,
-                            modifier = Modifier
-                                .offset(x = animatedX, y = animatedY)
-                                .size(cellSize)
-                                .graphicsLayer(
-                                    scaleX = animatedScale,
-                                    scaleY = animatedScale,
-                                    alpha = animatedAlpha
-                                )
-                        )
-                    }
+                    AnimatedTileView(
+                        tile = tile,
+                        modifier = Modifier
+                            .offset(x = animatedX, y = animatedY)
+                            .size(cellSize)
+                            .graphicsLayer(
+                                scaleX = animatedScale,
+                                scaleY = animatedScale,
+                                alpha = animatedAlpha
+                            )
+                    )
                 }
             }
         }
     }
 
     // Game Over Dialog
-    if (isGameOver) {
+    if (playfield.isGameOver && !playfield.animating) {
         AlertDialog(
             onDismissRequest = {},
             title = { Text("Játék vége!") },

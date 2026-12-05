@@ -4,12 +4,11 @@
 Androidos 2048 játék, amelyben a felhasználó regisztrálhat, bejelentkezhet, játszhat. Bejelentkezve az állapot automatikusan mentődik, és a játék vége után a pontszám toplistára kerül. Az adatkezelést és a perzisztenciát a Room adatbázis látja el.
 
 ## Architektúra és indoklás
-Az alkalmazás natív Android (Kotlin). A backend funkciókat – tartós adattárolás, felhasználók, mentett játékállapot, toplista – a Room adatbázis biztosítja DAO-kon keresztül. Külön szerver nem készül: az app önmagában arányosan komplex üzleti logikát (mozgatás, összevonás, pontszámítás, játék vége detektálás) és perzisztens adatkezelést tartalmaz, így a tantárgyi követelmények szerinti "arányosan komplex" kivétel teljesül. ("Lehetőség van backend/frontend nélküli alkalmazások beadására is, amennyiben a
-megmaradó oldal arányosan komplex (pl. mobil alkalmazás)." - Házi feladat követelmények; Technológia bekezdés)
+Az alkalmazás natív Android (Kotlin). A backend funkciókat – tartós adattárolás, felhasználók, mentett játékállapot, toplista – a Room adatbázis biztosítja DAO-kon keresztül. Külön szerver nem készül. Az app üzleti logikája (mozgatás, összevonás, pontszám, játék vége) és a Room együtt arányosan komplex; a kiírás mobilalkalmazásnál ezt elfogadja.
 
 ## Szerepkörök
 - **Játékos**: regisztrál, bejelentkezik, játszik, mentés/betöltés automatikus, toplistát tekint.
-- **Vendég**: játszik regisztráció nélkül, nem kerül toplistára, mentés/betöltés nincs, toplistát tekint.
+- **Vendég**: játszik regisztráció nélkül, nem kerül toplistára. Háttérbe tételkor a játszma megmarad; kijelentkezéskor és az app bezárásakor törlődik.
 - **Admin**: nincs külön admin szerepkör; a toplista automatikusan épül.
 
 ## Forgatókönyvek
@@ -35,11 +34,11 @@ megmaradó oldal arányosan komplex (pl. mobil alkalmazás)." - Házi feladat k�
 - **Felhasználókezelés**: Döntés: helyi, Room-alapú felhasználói tábla (jelszó hash-elve); külső szolgáltatás nem szükséges.
 - **Új csempe valószínűsége**: Döntés: 90% 2, 10% 4.
 - **Táblaméret**: Döntés: 4x4.
-- **Mentés**: Döntés: automatikus minden érvényes lépés után bejelentkezett felhasználó esetén; vendégnél nincs mentés.
+- **Mentés**: Döntés: bejelentkezett felhasználónál minden érvényes lépés a Roomba kerül, és újraindítás után visszatöltődik. Vendégnél a játszma csak a háttérbe tétel idejére marad meg; kijelentkezés és tényleges bezárás törli.
 - **Toplista**: Döntés: csak regisztrált és bejelentkezett felhasználók pontszámai kerülnek be.
 
 ## Tesztelés
-A játéklogika (mozgatás, összevonás, játék vége) unit tesztekkel; a Room DAO-k instrumented tesztekkel; a hibás bemenetek (5–6. feltétel) unit- és UI-teszttel. A perzisztenciát (7.) újraindításos instrumented teszt igazolja.
+A játéklogika unit teszt. Az 5. feltétel azt is nézi, hogy elutasításkor nem jön létre felhasználó. A 7. feltételt a mentett tábla új játékmotorba töltése igazolja, a Room DAO kör külön instrumented teszt. A 4. feltétel regressziója az animáció lezárása után is `4+4`, nem `8`.
 
 ## Változtatási igény
-A végleges verzióban az oktató által kiadott kis módosítást a rögzített első verzióból kiindulva valósítom meg, regressziós tesztekkel igazolva a korábbi működés és a tárolt adatok megőrzését.
+A 2026-os kiírás a módosítási kérelmet nem kéri számon. A vendég játszma élettartama a mentési döntésben rögzített.

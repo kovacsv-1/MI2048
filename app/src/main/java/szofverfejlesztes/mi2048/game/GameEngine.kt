@@ -25,6 +25,7 @@ class GameEngine(private val random: Random = Random.Default) {
         nextTileId = 1L
         spawnRandomTile()
         spawnRandomTile()
+        activeTiles = activeTiles.map { it.copy(isNew = false, isMerged = false) }
     }
 
     fun loadGame(savedBoard: List<Int>, savedScore: Int, savedIsGameOver: Boolean) {
@@ -55,10 +56,15 @@ class GameEngine(private val random: Random = Random.Default) {
         val value = if (random.nextDouble() < 0.9) 2 else 4
 
         val newTile = TileData(id = nextTileId++, value = value, row = row, col = col, isNew = true)
-        activeTiles = cleanEffectiveTiles(activeTiles).map { it.copy(isNew = false, isMerged = false) } + newTile
+        activeTiles = activeTiles + newTile
 
         syncBoardFromActiveTiles()
         return true
+    }
+
+    fun finishMoveAnimation() {
+        activeTiles = cleanEffectiveTiles(activeTiles).map { it.copy(isNew = false, isMerged = false) }
+        syncBoardFromActiveTiles()
     }
 
     private fun cleanEffectiveTiles(tiles: List<TileData>): List<TileData> {
