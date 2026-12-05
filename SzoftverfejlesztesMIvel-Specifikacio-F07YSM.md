@@ -38,7 +38,7 @@ Az alkalmazás natív Android (Kotlin). A backend funkciókat – tartós adatt�
 - **Toplista**: Döntés: csak regisztrált és bejelentkezett felhasználók pontszámai kerülnek be.
 
 ## Tesztelés
-A játéklogika unit teszt. Az 5. feltétel azt is nézi, hogy elutasításkor nem jön létre felhasználó. A 7. feltételt a mentett tábla új játékmotorba töltése igazolja, a Room DAO kör külön instrumented teszt. A 4. feltétel regressziója az animáció lezárása után is `4+4`, nem `8`.
+A játéklogika és az átlós húzás unit teszt. Az 5. feltétel azt is nézi, hogy elutasításkor nem jön létre felhasználó. A 7. feltételt a Room adatbázis lezárása és újra megnyitása igazolja. A 4. feltétel regressziója az animáció lezárása után is `4+4`, nem `8`.
 
 ## Változtatási igény
 A 2026-os kiírás a módosítási kérelmet nem kéri számon. A vendég játszma élettartama a mentési döntésben rögzített.

@@ -29,7 +29,7 @@ A **MI2048** egy natív Androidos 2048 játék, amely a *Szoftverfejlesztes MI t
 
 ### Tesztek futtatása
 ```bash
-# Javított kód unit tesztjei (17 teszt, a szándékosan hibás összevonás nincs benne)
+# Javított kód unit tesztjei (20 teszt, a szándékosan hibás összevonás nincs benne)
 ./gradlew :app:testDebugUnitTest
 
 # Szándékosan hibás összevonás: elvárt [4, 4, 0, 0], kapott [8, 0, 0, 0], a teszt elbukik

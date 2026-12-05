@@ -104,4 +104,32 @@ class RoomDatabaseTest {
         assertEquals("player3", topScores[2].username)
         assertEquals(200, topScores[2].score)
     }
+
+    @Test
+    fun testGameStateSurvivesDatabaseReopen() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "restart_check"
+        context.deleteDatabase(name)
+
+        val board = "2,4,8,16,0,0,0,0,0,0,0,0,0,0,0,0"
+        val first = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .allowMainThreadQueries()
+            .build()
+        first.gameStateDao().saveGameState(
+            GameStateEntity(userId = 7, boardState = board, score = 64, isGameOver = false)
+        )
+        first.close()
+
+        val second = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .allowMainThreadQueries()
+            .build()
+        val restored = second.gameStateDao().getGameState(7)
+        second.close()
+        context.deleteDatabase(name)
+
+        assertNotNull(restored)
+        assertEquals(board, restored!!.boardState)
+        assertEquals(64, restored.score)
+        assertEquals(false, restored.isGameOver)
+    }
 }

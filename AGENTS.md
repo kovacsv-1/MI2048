@@ -27,6 +27,7 @@ Ez a dokumentum az MI2048 Android-projektben dolgozó mesterséges intelligencia
    - Csempecsúszás: `key(tile.id)` és `animateDpAsState` (150 ms tween). A két összevonandó csempe a célmezőre csúszik, az azonosítójuk megmarad.
    - A `spawnRandomTile` a csúszás vége előtt nem dobhatja el a forráscsempéket, és nem veheti le az `isMerged` jelzőt. Az `isNew` és `isMerged` csempe addig rejtett, amíg a `Playfield.animating` igaz.
    - 150 ms után a `finishMoveAnimation` cseréli a forrásokat az összevont értékre, és ekkor jelenik meg az új csempe. Csúszás alatt új húzás nem indul.
+   - Átlós húzás nem lépés: ha mindkét tengely a küszöb fölött van, a `SwipeResolver` `null`-t ad, és a tábla nem változik.
 
 ---
 

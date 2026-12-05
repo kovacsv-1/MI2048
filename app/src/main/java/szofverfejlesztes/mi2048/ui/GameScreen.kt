@@ -44,9 +44,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
-import szofverfejlesztes.mi2048.game.Direction
+import szofverfejlesztes.mi2048.game.SwipeResolver
 import szofverfejlesztes.mi2048.game.TileData
-import kotlin.math.abs
 
 private const val SLIDE_MILLIS = 150L
 
@@ -151,22 +150,8 @@ fun GameScreen(
                             offsetY += dragAmount.y
                         },
                         onDragEnd = {
-                            if (abs(offsetX) > abs(offsetY)) {
-                                if (abs(offsetX) > dragThreshold) {
-                                    if (offsetX > 0) {
-                                        viewModel.move(Direction.RIGHT)
-                                    } else {
-                                        viewModel.move(Direction.LEFT)
-                                    }
-                                }
-                            } else {
-                                if (abs(offsetY) > dragThreshold) {
-                                    if (offsetY > 0) {
-                                        viewModel.move(Direction.DOWN)
-                                    } else {
-                                        viewModel.move(Direction.UP)
-                                    }
-                                }
+                            SwipeResolver.resolve(offsetX, offsetY, dragThreshold)?.let { direction ->
+                                viewModel.move(direction)
                             }
                             offsetX = 0f
                             offsetY = 0f
