@@ -39,17 +39,27 @@ class GameEngineTest {
     // Elfogadási feltétel 2: Érvényes mozgatás után egy új csempe (2 vagy 4) jelenik meg, táblaméret 16.
     @Test
     fun testValidMoveSpawnsNewTile() {
-        gameEngine.resetGame()
-        val initialNonZeroCount = gameEngine.board.count { it != 0 }
-        assertEquals(2, initialNonZeroCount)
+        gameEngine.loadGame(
+            listOf(
+                0, 0, 2, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0,
+                0, 0, 0, 0
+            ),
+            savedScore = 0,
+            savedIsGameOver = false
+        )
+        val before = gameEngine.board.count { it != 0 }
 
         val result = gameEngine.move(Direction.LEFT)
-        if (result.moved) {
-            assertEquals(16, gameEngine.board.size)
-            assertTrue(result.newTileSpawned)
-            val newNonZeroCount = gameEngine.board.count { it != 0 }
-            assertTrue(newNonZeroCount >= 2)
-        }
+
+        assertTrue(result.moved)
+        assertTrue(result.newTileSpawned)
+        assertEquals(16, gameEngine.board.size)
+        assertEquals(before + 1, gameEngine.board.count { it != 0 })
+        val spawned = gameEngine.activeTiles.filter { it.isNew }
+        assertEquals(1, spawned.size)
+        assertTrue(spawned.single().value == 2 || spawned.single().value == 4)
     }
 
     // Elfogadási feltétel 3: Határeset – Teli táblánál, ha nincs érvényes mozgatás, a játék véget ér.

@@ -17,6 +17,7 @@ import szofverfejlesztes.mi2048.data.GameStateEntity
 import szofverfejlesztes.mi2048.data.LeaderboardEntity
 import szofverfejlesztes.mi2048.data.PasswordHasher
 import szofverfejlesztes.mi2048.data.UserEntity
+import szofverfejlesztes.mi2048.game.GameEngine
 
 @RunWith(AndroidJUnit4::class)
 class RoomDatabaseTest {
@@ -111,24 +112,36 @@ class RoomDatabaseTest {
         val name = "restart_check"
         context.deleteDatabase(name)
 
-        val board = "2,4,8,16,0,0,0,0,0,0,0,0,0,0,0,0"
+        val board = listOf(2, 4, 8, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+        val boardStr = board.joinToString(",")
         val first = Room.databaseBuilder(context, AppDatabase::class.java, name)
             .allowMainThreadQueries()
             .build()
+        val userId = first.userDao().insertUser(
+            UserEntity(username = "anna", passwordHash = PasswordHasher.hashPassword("secret"))
+        ).toInt()
         first.gameStateDao().saveGameState(
-            GameStateEntity(userId = 7, boardState = board, score = 64, isGameOver = false)
+            GameStateEntity(userId = userId, boardState = boardStr, score = 64, isGameOver = false)
         )
         first.close()
 
         val second = Room.databaseBuilder(context, AppDatabase::class.java, name)
             .allowMainThreadQueries()
             .build()
-        val restored = second.gameStateDao().getGameState(7)
+        val user = second.userDao().getUserById(userId)
+        val saved = second.gameStateDao().getGameState(userId)
         second.close()
         context.deleteDatabase(name)
 
-        assertNotNull(restored)
-        assertEquals(board, restored!!.boardState)
+        assertNotNull(user)
+        assertEquals("anna", user!!.username)
+        assertNotNull(saved)
+        val boardList = saved!!.boardState.split(",").mapNotNull { it.toIntOrNull() }
+        assertEquals(16, boardList.size)
+        val restored = GameEngine()
+        restored.loadGame(boardList, saved.score, saved.isGameOver)
+
+        assertEquals(board, restored.board)
         assertEquals(64, restored.score)
         assertEquals(false, restored.isGameOver)
     }
