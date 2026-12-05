@@ -7,7 +7,7 @@ alwaysApply: true
 
 A részletes architektúra az `AGENTS.md` fájlban van. Ezek a kötések felülírják a találgatást:
 
-- Átlós húzás nem lépés. A `SwipeResolver` akkor ad `null`-t, ha mindkét tengely a küszöb fölött van. A `GameScreen` csak nem-null irányra hívjon `move`-ot.
+- Átlós húzás nem lépés. A `SwipeResolver` a mozgás szöge alapján dönt: a vízszintes vagy függőleges tengelytől 30 fokon belül irány, a kettő között átló és `null`. A rövid húzás a teljes út alapján esik ki, nem azért, mert mindkét tengely külön átlép egy küszöböt. A `GameScreen` csak nem-null irányra hívjon `move`-ot.
 - Összevonáskor a két forráscsempe a célmezőn marad a 150 ms-os csúszás végéig. A `spawnRandomTile` addig nem dobhatja el őket, és nem veheti le az `isMerged` jelzőt. Utána a `finishMoveAnimation` cseréli az összevont értékre. Csúszás alatt új húzás nem indul.
 - Vendég játszma csak háttérbe tételkor marad meg. Kijelentkezés és tényleges bezárás (`isFinishing`, nem képernyőforgatás) törli a vendég táblát és a vendég munkamenetet. A bejelentkezett Room-mentés megmarad.
 - A `FlawedMergeRuleTest` csak `-PrunFlawed` mellett fut, és a `[4, 4, 0, 0]` elváráson el kell buknia. A napi unit teszt a javított motort futtatja.

@@ -23,6 +23,12 @@ class SwipeResolverTest {
     }
 
     @Test
+    fun testLongNearlyHorizontalSwipeIsAccepted() {
+        assertEquals(Direction.RIGHT, SwipeResolver.resolve(dx = 200f, dy = 80f, threshold = threshold))
+        assertEquals(Direction.LEFT, SwipeResolver.resolve(dx = -200f, dy = 80f, threshold = threshold))
+    }
+
+    @Test
     fun testShortSwipeIsRejected() {
         assertNull(SwipeResolver.resolve(dx = 20f, dy = 10f, threshold = threshold))
     }

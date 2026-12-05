@@ -4,7 +4,9 @@
 **Felhasznált MI Modell**: Gemini 3.6 Flash, majd Cursor / Grok Build (Grok 4.7 Medium)
 **Mérföldkő**: 1. Beadandó - Első működő verzió + Kétfázisú Időzített Animációk & Vendég Állapotmegőrzés  
 
-Az 1–6. döntési eset Android Studio alatt, Gemini 3.6 Flash modellel készült. A 7–12. eset és a módszer korlátai innentől Cursor / Grok Build eszközzel készültek, Android Studio Gemini helyett.
+Az 1–6. döntési eset Android Studio alatt, Gemini 3.6 Flash modellel készült. A 7–13. eset és a módszer korlátai innentől Cursor / Grok Build eszközzel készültek, Android Studio Gemini helyett.
+
+A döntési esetek a készítés sorrendjét őrzik. Az aktuális szabályok a 13. eset után, az „Aktuális működés” szakaszban vannak.
 
 ---
 
@@ -171,8 +173,8 @@ A fejlesztési folyamat során a **Gemini 3.6 Flash** modellt használtuk hat f�
   - *Kontextus*: [`SzoftverfejlesztesMIvel-Specifikacio-F07YSM.md`](SzoftverfejlesztesMIvel-Specifikacio-F07YSM.md) (legfeljebb 4000 karakter), [`AGENTS.md`](AGENTS.md), [`GameEngineTest.kt`](app/src/test/java/szofverfejlesztes/mi2048/game/GameEngineTest.kt), [`AuthValidationTest.kt`](app/src/test/java/szofverfejlesztes/mi2048/game/AuthValidationTest.kt).
   - *Prompt*: Az emulátoros viselkedés jó. A többit javítsd: a specifikáció vendégmondata, a regressziós teszt, az 5. és 7. feltétel szorosabb tesztje, az `AGENTS.md`, és hogy a 9–10. eset ezt a fájlt használja kontextusként.
 - **Kapott Javaslat**: A specifikáció vendégszabálya egyezzen a kóddal, a terjedelem maradjon 4000 karakter alatt. Új unit teszt: animáció után a `[2, 2, 2, 2]` két 4-es és 8 pont, nem 8-as csempe; elutasításkor a felhasználók száma nem nő; a kiírt tábla egy új `GameEngine`-ben ugyanaz. Az `AGENTS.md` írja a csúszás lezárását, a munkamenetet és a vendégtörlést.
-- **Saját Döntés és Indoklás**: Elfogadva. Új játékszabály nem kellett, csak a leírást és a bizonyítékot kellett a már működő kódhoz igazítani. A hosszú követelményidézet kivételével a specifikáció 3935 karakter.
-- **Ellenőrző Kód / Teszt**: [`SzoftverfejlesztesMIvel-Specifikacio-F07YSM.md`](SzoftverfejlesztesMIvel-Specifikacio-F07YSM.md), [`AGENTS.md`](AGENTS.md), `testSingleMergeSurvivesAnimationCommit`, `testCriterion5RejectsDoNotInsertUser`, `testSavedStateReloadsInNewEngine`. Futás: `./gradlew :app:testDebugUnitTest`, 17/17 sikeres a 12. eset előtt.
+- **Saját Döntés és Indoklás**: Elfogadva. Új játékszabály nem kellett, csak a leírást és a bizonyítékot kellett a már működő kódhoz igazítani. A specifikáció akkor 3935 karakter volt. A követelményidézet rövidítése után a végleges szöveg 3917 karakter, tehát 4000 alatt marad.
+- **Ellenőrző Kód / Teszt**: [`SzoftverfejlesztesMIvel-Specifikacio-F07YSM.md`](SzoftverfejlesztesMIvel-Specifikacio-F07YSM.md), [`AGENTS.md`](AGENTS.md), `testSingleMergeSurvivesAnimationCommit`, `testCriterion5RejectsDoNotInsertUser`, `testSavedStateReloadsInNewEngine`. Futás ekkor: `./gradlew :app:testDebugUnitTest`, 17 teszt. A későbbi swipe-tesztekkel a napi futás 21 teszt, a szándékosan hibás összevonás nélkül.
 
 ---
 
@@ -183,8 +185,33 @@ A fejlesztési folyamat során a **Gemini 3.6 Flash** modellt használtuk hat f�
   - *Kontextus*: [`GameScreen.kt`](app/src/main/java/szofverfejlesztes/mi2048/ui/GameScreen.kt) gesztuskezelése, [`RoomDatabaseTest.kt`](app/src/androidTest/java/szofverfejlesztes/mi2048/RoomDatabaseTest.kt), [`AGENTS.md`](AGENTS.md), a [`.cursor/rules/mi2048.mdc`](.cursor/rules/mi2048.mdc) szabály, amely ezeket a kötéseket minden munkamenetre előírja.
   - *Prompt*: Tedd meg a javításokat: az átló ne legyen lépés, a mentett állapot egy lezárt és újra megnyitott Room adatbázisból jöjjön vissza, legyen projektbeli ágensszabály, naplózd, és commitold.
 - **Kapott Javaslat**: A `SwipeResolver` adjon `null`-t, ha mindkét tengely a küszöb fölött van. A Room-teszt fájlos adatbázist írjon, zárja be, majd új kapcsolattal olvassa vissza. A `.cursor/rules/mi2048.mdc` mindig érvényes szabályként hivatkozzon az `AGENTS.md`-re.
-- **Saját Döntés és Indoklás**: Elfogadva. Az átló így a 6. feltétel példája, nem egy ferde, de mégis érvényes húzás. A lezárás és újranyitás közelebb van az app újraindításához, mint az ugyanabban a memóriabeli adatbázisban olvasó kör. A szabályfájl a nem nyilvánvaló kötéseket minden további ágensmunka elé teszi.
-- **Ellenőrző Kód / Teszt**: [`SwipeResolverTest.kt`](app/src/test/java/szofverfejlesztes/mi2048/game/SwipeResolverTest.kt) (`testDiagonalSwipeIsRejected`), [`GameEngineTest.kt`](app/src/test/java/szofverfejlesztes/mi2048/game/GameEngineTest.kt) (`testValidMoveSpawnsNewTile`, a lépés kötelező), [`RoomDatabaseTest.kt`](app/src/androidTest/java/szofverfejlesztes/mi2048/RoomDatabaseTest.kt) (`testGameStateSurvivesDatabaseReopen`: felhasználó, mentés, adatbázis lezárása és újranyitása, majd a belépéskor használt táblabeolvasás). A unit teszt 20/20. Az instrumented futáshoz emulátor kell. [`.cursor/rules/mi2048.mdc`](.cursor/rules/mi2048.mdc).
+- **Saját Döntés és Indoklás**: A Room-újranyitás és a szabályfájl elfogadva. A kétküszöbös átló csak az első változat volt: egy hosszú, tengelyhez közeli húzásnál a rövidebb tengely is gyakran átlépi a 60 pontot, ezért a játék eldobta a lépést. Ezt a 13. eset cseréli szög alapú döntésre. A lezárás és újranyitás közelebb van az app újraindításához, mint az ugyanabban a memóriabeli adatbázisban olvasó kör.
+- **Ellenőrző Kód / Teszt**: [`SwipeResolverTest.kt`](app/src/test/java/szofverfejlesztes/mi2048/game/SwipeResolverTest.kt) (`testDiagonalSwipeIsRejected`), [`GameEngineTest.kt`](app/src/test/java/szofverfejlesztes/mi2048/game/GameEngineTest.kt) (`testValidMoveSpawnsNewTile`, a lépés kötelező), [`RoomDatabaseTest.kt`](app/src/androidTest/java/szofverfejlesztes/mi2048/RoomDatabaseTest.kt) (`testGameStateSurvivesDatabaseReopen`: felhasználó, mentés, adatbázis lezárása és újranyitása, majd a belépéskor használt táblabeolvasás). A unit teszt ekkor 20 volt, a szándékosan hibás összevonás nélkül. Az instrumented futáshoz emulátor kell. [`.cursor/rules/mi2048.mdc`](.cursor/rules/mi2048.mdc).
+
+---
+
+### 13. Döntési Eset: Az átló a mozgás szöge, nem két külön távolságküszöb
+- **Probléma**: A 12. eset kétküszöbös szabálya a hosszú, de nem átlós húzást is eldobta. Ha a húzás 200 pont vízszintes és 80 pont függőleges, mindkét tengely a 60 pont fölött van, a szög viszont csak körülbelül 22 fok, tehát a játékos nem átlót húzott.
+- **Eszköz / Modell**: Cursor / Grok Build
+- **Kontextus & Utasítás**:
+  - *Kontextus*: [`SwipeResolver.kt`](app/src/main/java/szofverfejlesztes/mi2048/game/SwipeResolver.kt), [`SwipeResolverTest.kt`](app/src/test/java/szofverfejlesztes/mi2048/game/SwipeResolverTest.kt), [`AGENTS.md`](AGENTS.md), [`.cursor/rules/mi2048.mdc`](.cursor/rules/mi2048.mdc).
+  - *Prompt*: A nem átlós, csak nem teljesen ortogonális húzás is el van utasítva, és ez hosszabb húzásnál nagyon gyakran előfordul. Az átló a mozgás szöge alapján legyen meghatározva, ne két minimumtávolság alapján.
+- **Kapott Javaslat**: A teljes út legyen a rövid húzás szűrője. A vízszintestől mért szög 30 fok alatt vízszintes irány, 60 fok fölött függőleges irány, 30 és 60 fok között átló, tehát `null`. Egy 200×80-as húzás így jobbra lép, egy 45 fokos húzás nem.
+- **Saját Döntés és Indoklás**: Elfogadva. A 12. eset kétküszöbös mondata ezzel érvényét veszti. A 6. elfogadási feltétel példája, az átló, továbbra sem lépés, a tengelyhez közeli hosszú húzás viszont igen.
+- **Ellenőrző Kód / Teszt**: [`SwipeResolver.kt`](app/src/main/java/szofverfejlesztes/mi2048/game/SwipeResolver.kt) (`atan2`, `PI / 6`), [`SwipeResolverTest.kt`](app/src/test/java/szofverfejlesztes/mi2048/game/SwipeResolverTest.kt) (`testLongNearlyHorizontalSwipeIsAccepted`, `testDiagonalSwipeIsRejected`). A napi unit teszt 21 teszt, a `FlawedMergeRuleTest` nélkül.
+
+---
+
+## Aktuális működés
+
+Ez a szakasz a kód jelenlegi szabálya. A fenti esetek közül a későbbi szűkíti a korábbit.
+
+- **Összevonás.** Egy lépésben egy csempe egyszer vonható össze: `[2, 2, 2, 2]` balra `[4, 4, 0, 0]`, 8 pont. A szándékosan hibás motor `[8, 0, 0, 0]`-t ad, és a `FlawedMergeRuleTest` ezen elbukik. Parancsa: `./gradlew :app:testDebugUnitTest -PrunFlawed --tests szofverfejlesztes.mi2048.game.FlawedMergeRuleTest`.
+- **Csúszás.** A forráscsempék 150 ms alatt a célmezőre csúsznak. Az összevont érték és az új csempe addig rejtett. Utána a `finishMoveAnimation` cseréli a forrásokat az összevont értékre.
+- **Húzás.** A `SwipeResolver` a teljes út hosszát és a vízszintestől mért szöget nézi. 30 fokon belül vízszintes, 60 fok fölött függőleges, közte átló, és a tábla nem változik. A túl rövid húzás sem lépés.
+- **Bejelentkezett játékos.** Minden érvényes lépés a Roomba kerül. Újraindításkor a munkamenet és a mentett tábla töltődik vissza.
+- **Vendég.** Home után a játszma megmarad. Kijelentkezéskor és az app tényleges bezárásakor törlődik, toplistára nem kerül.
+- **Specifikáció.** [`SzoftverfejlesztesMIvel-Specifikacio-F07YSM.md`](SzoftverfejlesztesMIvel-Specifikacio-F07YSM.md), 3917 karakter.
 
 ---
 
@@ -195,7 +222,7 @@ Az MI javaslatot ad, a futás és a specifikáció ellenőrzése a hallgatónál
 - A modell nem futtatja a tesztet, amíg azt külön meg nem indítják. A 2. döntési eset hibás változata emiatt sokáig zöld tesztként élt: az elvárt érték a hibás kimenet volt, nem a 2048 szabály.
 - A JVM unit teszt a tiszta játékszabályt és a beléptetési döntést igazolja. A swipe-küszöb, a 150 ms-os animáció és a Room valódi eszközön vagy emulátoron ellenőrizendő; a `testDebugUnitTest` ezt nem helyettesíti.
 - A prompt könnyen a specifikáción túl visz. A vendég `SharedPreferences` mentése ilyen többlet volt, amíg a specifikáció azt írta, hogy vendégnél nincs mentés. A 10. és 11. eset a háttér idejére szűkítette, és ugyanezt írta vissza a specifikációba.
-- Az eszközváltás nem változtat a felelősségen. Az 1–6. eset Gemini 3.6 Flash, a 7–12. eset Cursor / Grok Build. A védés magyarázati részében egyik sem használható, a kódot a hallgatónak kell tudnia végigvezetni.
+- Az eszközváltás nem változtat a felelősségen. Az 1–6. eset Gemini 3.6 Flash, a 7–13. eset Cursor / Grok Build. A 12. eset kétküszöbös átlója játék közben hamis elutasítást okozott, a 13. eset ezért szögre cserélte. A védés magyarázati részében egyik eszköz sem használható, a kódot a hallgatónak kell tudnia végigvezetni.
 
 ### Két munkamódszer ugyanarra a csúszásra
 
@@ -213,5 +240,5 @@ A kiadott `Hazi_feladat_kovetelmenyek.pdf` követelményei alapján a 2. Mérfö
 | :--- | :--- | :--- |
 | **Fő használati folyamat forráskódja** | TELJESÍTVE | Regisztráció, bejelentkezés, vendég mód a háttér idejére, 2048 játék kétfázisú animációkkal, auto-mentés Room-ban, toplista. |
 | **Indítási és fordítási útmutató** | TELJESÍTVE | [`README.md`](README.md) tartalmazza a fordítási (`./gradlew assembleDebug`) és tesztfuttatási lépéseket. |
-| **Alaptesztek & Hibás változat bemutatása** | TELJESÍTVE | 20/20 sikeres unit teszt (`./gradlew :app:testDebugUnitTest`), köztük az átlós húzás elutasítása és a 4. feltétel regressziója. A 7. feltétel a Room lezárása és újranyitása (`testGameStateSurvivesDatabaseReopen`). A hibás összevonás külön futása elbukik: `expected:<[4, 4, 0, 0]> but was:<[8, 0, 0, 0]>`. Lásd [`test-results/osszevonasi-szabaly.md`](test-results/osszevonasi-szabaly.md). |
-| **MI használat dokumentációja & AI elemek** | TELJESÍTVE | [`AGENTS.md`](AGENTS.md), [`.cursor/rules/mi2048.mdc`](.cursor/rules/mi2048.mdc), [`AI_DEVELOPMENT.md`](AI_DEVELOPMENT.md). 1–6. eset: Android Studio Gemini 3.6 Flash. 7–12. eset és a módszer korlátai: Cursor / Grok Build. |
+| **Alaptesztek & Hibás változat bemutatása** | TELJESÍTVE | 21 unit teszt a napi futásban (`./gradlew :app:testDebugUnitTest`), a `FlawedMergeRuleTest` nélkül. Benne az átló szög szerinti elutasítása, a hosszú, tengelyhez közeli húzás elfogadása és a 4. feltétel regressziója. A 7. feltétel a Room lezárása és újranyitása (`testGameStateSurvivesDatabaseReopen`). A hibás összevonás külön futása elbukik: `expected:<[4, 4, 0, 0]> but was:<[8, 0, 0, 0]>`. Lásd [`test-results/osszevonasi-szabaly.md`](test-results/osszevonasi-szabaly.md). |
+| **MI használat dokumentációja & AI elemek** | TELJESÍTVE | [`AGENTS.md`](AGENTS.md), [`.cursor/rules/mi2048.mdc`](.cursor/rules/mi2048.mdc), [`AI_DEVELOPMENT.md`](AI_DEVELOPMENT.md). 1–6. eset: Android Studio Gemini 3.6 Flash. 7–13. eset és a módszer korlátai: Cursor / Grok Build. |
